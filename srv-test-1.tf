@@ -1,40 +1,82 @@
-resource "proxmox_vm_qemu" "srv_test_1" {
-    name = "srv-test-1"
-    # Can Desc and VMid be generated procedurally?
-    desc = "Ubuntu Server" 
-    vmid = "411"
-    target_node = "proxmox2"
+terraform {
 
-    # Qemu agent
-    agent = 1
+    required_version = ">= 1.0"
 
-    # Template 
-    clone = "ubuntu-server-noble"
+    required_providers {
+        proxmox = {
+        source = "bpg/proxmox"
+        version = "~> 0.81.0"
+        }
+    }
+}
 
-    # VM characteristics
-    cores = 1
-    sockets = 1
-    cpu_type = "host"
-    memory = 2048
+provider "proxmox" {
 
-    network {
-        id = 0
-        bridge = "vmbr0"
-        model = "virtio"
+  # Configuration options
+  endpoint = var.proxmox_api_url
+  api_token = "${var.proxmox_api_token_id}=${var.proxmox_api_token_secret}"
+  insecure = var.proxmox_tls_insecure
+}
+
+data "proxmox_virtual_environment_vms" "all_vms" {
+  node_name = var.proxmox_node
+}
+
+# I should understand what this is doing.
+locals {
+  template_vms = [
+    for vm in data.proxmox_virtual_environment_vms.all_vms.vms : vm
+    if vm.name == var.vm_template
+  ]
+  template_vm_id = length(local.template_vms) > 0 ? local.template_vms[0].vm_id : null
+}
+
+resource "proxmox_virtual_environment_vm" "ubuntu_vm" {
+    name = var.vm_name
+    node_name = var.proxmox_node
+
+    clone {
+        vm_id = local.template_vm_id
+        full = true
+    }
+    
+    # VM Hardware Configuration
+    cpu {
+        cores   = var.vm_cores
+        sockets = var.vm_sockets
+    }
+    
+    memory {
+        dedicated = var.vm_memory
+    }
+    
+    agent {
+        enabled = true
     }
 
-    disk {
-        storage = "local-lvm"
-        type = "disk"
-        size = "20G"
-        slot = "ide0"
+    # Network Configuration
+    network_device {
+        bridge = var.vm_network_bridge
+        model  = var.vm_network_model
     }
 
-    os_type = "cloud-init"
-    ipconfig0 = "ip=10.10.4.20/24,gw=10.10.4.1"
-    nameserver = "10.10.4.1"
-    ciuser = "blue-team"
-    sshkeys = <<EOF
-    ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAF5+tmQOOrzORg1u02Vjf1Tu/IDMC/pRh/ire/51r4LMp4NMmBzOINFyUybBqk3gOV8tuMKWJXRYVtJSiz0q2yRwgH9+Ue/llBd+PLUd8NL0mHEO4RvNTixV5hgksCo69zn2f0hBrGl3IjobJ9V8HlKfZONgnEeGfvQBTQS1MuLPE2Aow== Normal@LAPTOP-GMAFHAQV
-    EOF
+    # Cloud-Init Configuration
+    initialization {
+        user_account {
+        username = var.vm_ci_user
+        password = var.vm_ci_password
+        keys     = var.vm_ssh_keys != "" ? [file(var.vm_ssh_keys)] : []
+    }
+
+    ip_config {
+        ipv4 {
+            address = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split(",", var.vm_ip_config)[0] : "dhcp"
+            gateway = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split("=", split(",", var.vm_ip_config)[1])[1] : null
+        }
+        }
+    }
+
+    # Tags
+    tags = split(",", var.vm_tags)
+
 }
