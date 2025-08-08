@@ -71,6 +71,8 @@ resource "proxmox_virtual_environment_vm" "ubuntu_vm" {
             gateway = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split("=", split(",", var.vm_ip_config)[1])[1] : null
         }
         }
+
+    datastore_id = var.vm_disk_storage
     }
 
     # Tags
