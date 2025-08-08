@@ -65,14 +65,14 @@ resource "proxmox_virtual_environment_vm" "ubuntu_vm" {
         keys     = var.vm_ssh_keys != "" ? [file(var.vm_ssh_keys)] : []
         }
 
-    ip_config {
-        ipv4 {
-            address = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split(",", var.vm_ip_config)[0] : "dhcp"
-            gateway = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split("=", split(",", var.vm_ip_config)[1])[1] : null
-        }
+        ip_config {
+            ipv4 {
+                address = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split(",", var.vm_ip_config)[0] : "dhcp"
+                gateway = var.vm_ip_config != "" && var.vm_ip_config != "ip=dhcp" ? split("=", split(",", var.vm_ip_config)[1])[1] : null
+            }
         }
 
-    datastore_id = var.vm_disk_storage
+        datastore_id = var.vm_disk_storage
     }
 
     # Tags
