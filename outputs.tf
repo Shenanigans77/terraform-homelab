@@ -93,3 +93,12 @@ output "vm_summary" {
     tags        = var.vm_tags
   }
 }
+
+# Debugging
+output "template_vms_debug" {
+    value = local.template_vms
+}
+
+output "all_vm_names" {
+    value = [for vm in data.proxmox_virtual_environment_vms.all_vms.vms : vm.name]
+}

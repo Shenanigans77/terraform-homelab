@@ -130,7 +130,7 @@ variable "vm_disk_type" {
 variable "vm_disk_storage" {
   description = "Storage location for the VM disk"
   type        = string
-  default     = "local-lvm"
+  default     = "local-zfs"
 }
 
 variable "vm_disk_size" {

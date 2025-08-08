@@ -1,7 +1,5 @@
 terraform {
-
     required_version = ">= 1.0"
-
     required_providers {
         proxmox = {
         source = "bpg/proxmox"
@@ -11,7 +9,6 @@ terraform {
 }
 
 provider "proxmox" {
-
   # Configuration options
   endpoint = var.proxmox_api_url
   api_token = "${var.proxmox_api_token_id}=${var.proxmox_api_token_secret}"
@@ -66,7 +63,7 @@ resource "proxmox_virtual_environment_vm" "ubuntu_vm" {
         username = var.vm_ci_user
         password = var.vm_ci_password
         keys     = var.vm_ssh_keys != "" ? [file(var.vm_ssh_keys)] : []
-    }
+        }
 
     ip_config {
         ipv4 {
